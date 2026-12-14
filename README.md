@@ -3,13 +3,13 @@ cl-strings is a small, portable, dependency-free set of utilities that make it
 even easier to manipulate text in Common Lisp.  
 It has 100% test coverage and works at least on sbcl, ecl, ccl, abcl and clisp.
 
-* [How do i use it?](#how-do-i-use-it)
+* [How do I use it?](#how-do-i-use-it)
 * [Example](#example)
 * [API](#api)
 * [Contributing](#contributing)
 * [License](#license)
 
-## How do i use it?
+## How do I use it?
 This section assumes you use quicklisp. If you don't, you should! Download and
 learn about it [here](https://www.quicklisp.org/beta/).
 
@@ -20,6 +20,7 @@ Once you have quicklisp loaded, simply do:
 And it's all up and running. To run the tests do:
 ```lisp
 (ql:quickload :cl-strings-tests)
+(asdf:test-system :cl-strings)
 ```
 Please report if any tests fail in your Common Lisp implementation.
 
@@ -43,13 +44,13 @@ T
 parse-number returns a number from a string, without using the reader (CL has
 parse-integer but no equivalent for other number types). It accepts integers,
 floats, fractional and scientific notations. It also accepts both chars and
-one character strings for the separators. This method may signal *parse-error*.
+one character strings for the separators. This function may signal *parse-error*.
 ```lisp
 (parse-number "-3.1e2") ;; -310.0
 (parse-number "1 234,9" :decimal-separator "," :order-separator " ") ;; 1234.9
 ```
 
-#### (format-number number &key (precision 0) (decimal-separator ".") (order-separator ",")
+#### (format-number number &key (precision 0) (decimal-separator ".") (order-separator ","))
 format-number returns a string from a number. It's possible to set the precision
 (decimals), and the separators as chars or strings of length one.
 ```lisp
@@ -85,7 +86,7 @@ defaults to nil.
 #### (clean-diacritics string)
 clean-diacritics returns a string with the diacritical characters replaced by
 their closest counterparts.
-```list
+```lisp
 (clean-diacritics "Déjà vu") ;; "Deja vu"
 ```
 
@@ -118,27 +119,27 @@ split returns a list made up of *string* parts, delimited by *separator*.
 Note: Two consecutive separators will be seen as
 if there was an empty string between them.
 ```lisp
-(split "this, is, crazy" ", ") ; ("this" "is" "crazy")
+(split "this, is, crazy" ", ") ;; ("this" "is" "crazy")
 ```
 
 #### (insert string original &key (position nil))
-insert returns a *original* with *string* inserted at *position*. If *position*
-is not provided, the insertion is performed at the end of *original*, meaning it
- is the same as setting *position* to the length of *original*
-```list
+insert returns *original* with *string* inserted at *position*. If *position*
+is not provided (or nil), the insertion is performed at the end of *original*,
+meaning it is the same as setting *position* to the length of *original*.
+```lisp
 (insert "each day holds " "The infinite possibilities should stagger the mind" :position 27)
 ;; "The infinite possibilities each day holds should stagger the mind"
 ```
 
 #### (repeat string count &key (separator ""))
 repeat returns a string consisting of joining *string* with itself *count*
-number of times, with *separator* in between
+number of times, with *separator* in between.
 ```lisp
 (repeat "clap" 3 :separator " ") ;; "clap clap clap"
 ```
 
 #### (chars string)
-chars returns a list with all the characters in a given *string*
+chars returns a list with all the characters in a given *string*.
 ```lisp
 (chars "foo bar") ;; (#\f #\o #\o #\  #\b #\a #\r)
 ```
@@ -173,7 +174,7 @@ Word separation defaults to a space but can be customized by *delimiter*.
 ```
 
 #### (kebab-case string &key (delimiter #\\space))
-kebab-case downcases *string* and joins every word by an hyphen.
+kebab-case downcases *string* and joins every word by a hyphen.
 Word separation defaults to space but can be customized by *delimiter*.
 ```lisp
 (kebab-case "hello worLD") ;; "hello-world"
@@ -196,7 +197,7 @@ be set to nil to change this behaviour.
 ```
 
 ## Contributing
-If you have any suggestions, bug reports, etc, please fill in an issue
+If you have any suggestions, bug reports, etc, please file an issue
 describing it. If you have the time and want to contribute, that is even better!
 Submit some tests too, let's try and keep coverage at 100%.
 
