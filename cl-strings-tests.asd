@@ -4,10 +4,9 @@
   :description "The tests for the cl-strings system"
   :author "Diogo Franco"
   :license "MIT"
-  :depends-on (#:cl-strings #:prove)
-  :components ((:static-file "tests.lisp"))
+  :depends-on (#:cl-strings)
+  :components ((:file "tests"))
   :perform (test-op (op c)
                     (declare (ignore op c))
-                    (unless (uiop:symbol-call :prove :run
-                                              (asdf:system-relative-pathname :cl-strings-tests "tests.lisp"))
+                    (unless (uiop:symbol-call :cl-strings-tests :run-tests)
                       (error "cl-strings tests failed."))))

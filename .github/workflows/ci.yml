@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lisp: [sbcl, ecl]
+        lisp: [sbcl, ecl, clisp]
 
     steps:
       - name: Checkout repository
@@ -23,34 +23,32 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ${{ matrix.lisp }}
 
-      - name: Install Quicklisp
-        run: |
-          curl -fsSLO https://beta.quicklisp.org/quicklisp.lisp
-          if [ "${{ matrix.lisp }}" = "sbcl" ]; then
-            sbcl --non-interactive --load quicklisp.lisp --eval '(quicklisp-quickstart:install)'
-          else
-            ecl --norc --load quicklisp.lisp --eval '(progn (quicklisp-quickstart:install) (ext:quit 0))'
-          fi
-          rm -f quicklisp.lisp
-
       - name: Compile and run tests
         run: |
-          if [ "${{ matrix.lisp }}" = "sbcl" ]; then
-            sbcl --non-interactive \
-              --load ~/quicklisp/setup.lisp \
-              --eval '(push *default-pathname-defaults* asdf:*central-registry*)' \
-              --eval '(ql:quickload :prove)' \
-              --eval '(asdf:test-system :cl-strings)'
-          else
-            ecl --norc \
-              --load ~/quicklisp/setup.lisp \
-              --eval '(handler-case
-                        (progn
-                          (push *default-pathname-defaults* asdf:*central-registry*)
-                          (ql:quickload :prove)
-                          (asdf:test-system :cl-strings)
-                          (ext:quit 0))
-                        (error (c)
-                          (format *error-output* "~&ERROR: ~A~%" c)
-                          (ext:quit 1)))'
-          fi
+          case "${{ matrix.lisp }}" in
+            sbcl)
+              sbcl --non-interactive \
+                --eval '(require :asdf)' \
+                --eval '(push *default-pathname-defaults* asdf:*central-registry*)' \
+                --eval '(asdf:test-system :cl-strings)'
+              ;;
+            ecl)
+              ecl --norc \
+                --eval '(require :asdf)' \
+                --eval '(handler-case
+                          (progn
+                            (push *default-pathname-defaults* asdf:*central-registry*)
+                            (asdf:test-system :cl-strings)
+                            (ext:quit 0))
+                          (error (c)
+                            (format *error-output* "~&ERROR: ~A~%" c)
+                            (ext:quit 1)))'
+              ;;
+            clisp)
+              clisp -norc -E UTF-8 -on-error exit \
+                -x '(require "asdf")' \
+                -x '(progn
+                      (push *default-pathname-defaults* asdf:*central-registry*)
+                      (asdf:test-system :cl-strings))'
+              ;;
+          esac

@@ -149,28 +149,6 @@
           (write-char (char-downcase c) stream)
           (write-char (char-upcase c) stream)))))
 
-(defun %decimal-rational (number)
-  "Returns the absolute value of the real NUMBER as an exact rational.
-  Floats are converted through their shortest printed decimal
-  representation (e.g. 0.1 becomes 1/10 rather than its binary
-  approximation), which is portable across implementations, unlike
-  RATIONALIZE."
-  (if (not (floatp number))
-      (abs number)
-      (let* ((str (let ((*read-default-float-format* (type-of number)))
-                    (prin1-to-string (abs number))))
-             (exp-pos (position-if #'alpha-char-p str))
-             (mantissa (subseq str 0 exp-pos))
-             (exponent (if exp-pos (parse-integer str :start (1+ exp-pos)) 0))
-             (dot (position #\. mantissa))
-             (int-digits (subseq mantissa 0 dot))
-             (frac-digits (if dot (subseq mantissa (1+ dot)) "")))
-        (* (+ (if (string= int-digits "") 0 (parse-integer int-digits))
-              (if (string= frac-digits "")
-                  0
-                  (/ (parse-integer frac-digits) (expt 10 (length frac-digits)))))
-           (expt 10 exponent)))))
-
 (defun format-number (number &key (precision 0) (decimal-separator ".") (order-separator ","))
   "Converts a real number to a string, with \"precision\" fractional digits."
   (check-type number real)
@@ -181,31 +159,52 @@
                (or (stringp order-separator) (characterp order-separator) (null order-separator)))
     (error 'simple-type-error :format-control
            "decimal-separator and order-separator should both be characters or strings."))
-  (let* ((scale (expt 10 precision))
-         ;; Round half away from zero (CL's ROUND rounds half to even).
-         (scaled (floor (+ (* (%decimal-rational number) scale) 1/2)))
-         (negative (and (minusp number) (plusp scaled))))
-    (multiple-value-bind (int-val frac-val) (floor scaled scale)
-      (let* ((int-formatted (if (or (null order-separator)
-                                    (and (stringp order-separator)
-                                         (string= order-separator "")))
-                                (format nil "~D" int-val)
-                                (format nil "~,,v,3:D"
-                                        (if (characterp order-separator)
-                                            order-separator
-                                            (char order-separator 0))
-                                        int-val)))
-             (integer-part (if negative
-                               (concatenate 'string "-" int-formatted)
-                               int-formatted)))
-        (if (> precision 0)
-            (concatenate 'string
-                         integer-part
-                         (if (characterp decimal-separator)
-                             (string decimal-separator)
-                             decimal-separator)
-                         (format nil "~v,'0D" precision frac-val))
-            integer-part)))))
+  (labels ((%decimal-rational (n)
+             (if (not (floatp n))
+                 (abs n)
+                 (let* ((float-type (type-of n))
+                        (float-format (if (consp float-type) (first float-type) float-type))
+                        (str (let ((*read-default-float-format* float-format)
+                                   (*print-base* 10)
+                                   (*print-readably* nil))
+                               (prin1-to-string (abs n))))
+                        (exp-pos (position-if #'alpha-char-p str))
+                        (mantissa (subseq str 0 exp-pos))
+                        (exponent (if exp-pos (parse-integer str :start (1+ exp-pos)) 0))
+                        (dot (position #\. mantissa))
+                        (int-digits (subseq mantissa 0 dot))
+                        (frac-digits (if dot (subseq mantissa (1+ dot)) "")))
+                   (* (+ (if (string= int-digits "") 0 (parse-integer int-digits))
+                         (if (string= frac-digits "")
+                             0
+                             (/ (parse-integer frac-digits) (expt 10 (length frac-digits)))))
+                      (expt 10 exponent)))))
+           (%round-half-away-from-zero (x)
+             (floor (+ x 1/2))))
+    (let* ((scale (expt 10 precision))
+           (scaled (%round-half-away-from-zero (* (%decimal-rational number) scale)))
+           (negative (and (minusp number) (plusp scaled))))
+      (multiple-value-bind (int-val frac-val) (floor scaled scale)
+        (let* ((int-formatted (if (or (null order-separator)
+                                      (and (stringp order-separator)
+                                           (string= order-separator "")))
+                                  (format nil "~D" int-val)
+                                  (format nil "~,,v,3:D"
+                                          (if (characterp order-separator)
+                                              order-separator
+                                              (char order-separator 0))
+                                          int-val)))
+               (integer-part (if negative
+                                 (concatenate 'string "-" int-formatted)
+                                 int-formatted)))
+          (if (> precision 0)
+              (concatenate 'string
+                           integer-part
+                           (if (characterp decimal-separator)
+                               (string decimal-separator)
+                               decimal-separator)
+                           (format nil "~v,'0D" precision frac-val))
+              integer-part))))))
 
 (defun parse-number (number-str &key (decimal-separator #\.) (order-separator nil))
   "Parses number-str without using the reader, returning the equivalent number."
@@ -342,7 +341,7 @@
     (error 'simple-type-error
            :format-control "delimiter should be a character or a string."))
   (let* ((trimmed (string-trim *blank-chars* string))
-         (words (remove-if (lambda (w) (zerop (length w)))
+         (words (remove-if #'(lambda (w) (zerop (length w)))
                            (if (and (stringp delimiter) (string= delimiter ""))
                                (list trimmed)
                                (split trimmed delimiter)))))
@@ -362,7 +361,7 @@
     (error 'simple-type-error
            :format-control "delimiter should be a character or a string."))
   (let* ((trimmed (string-trim *blank-chars* string))
-         (words (remove-if (lambda (w) (zerop (length w)))
+         (words (remove-if #'(lambda (w) (zerop (length w)))
                            (if (and (stringp delimiter) (string= delimiter ""))
                                (list trimmed)
                                (split trimmed delimiter)))))
@@ -392,7 +391,7 @@
   upcased, and the other ones downcased."
   (check-type string string)
   (let* ((clean (if remove-hyphens (replace-all string "-" " ") string))
-         (words (remove-if (lambda (w) (zerop (length w)))
+         (words (remove-if #'(lambda (w) (zerop (length w)))
                            (split (string-trim *blank-chars* clean) #\space))))
     (with-output-to-string (stream)
       (when words

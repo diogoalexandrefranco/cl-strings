@@ -19,7 +19,6 @@ Once you have quicklisp loaded, simply do:
 ```
 And it's all up and running. To run the tests do:
 ```lisp
-(ql:quickload :cl-strings-tests)
 (asdf:test-system :cl-strings)
 ```
 Please report if any tests fail in your Common Lisp implementation.
