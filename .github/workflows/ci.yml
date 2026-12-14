@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lisp: [sbcl, ecl]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Common Lisp implementation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ${{ matrix.lisp }}
+
+      - name: Install Quicklisp
+        run: |
+          curl -fsSLO https://beta.quicklisp.org/quicklisp.lisp
+          if [ "${{ matrix.lisp }}" = "sbcl" ]; then
+            sbcl --non-interactive --load quicklisp.lisp --eval '(quicklisp-quickstart:install)'
+          else
+            ecl --norc --load quicklisp.lisp --eval '(progn (quicklisp-quickstart:install) (ext:quit 0))'
+          fi
+          rm -f quicklisp.lisp
+
+      - name: Compile and run tests
+        run: |
+          if [ "${{ matrix.lisp }}" = "sbcl" ]; then
+            sbcl --non-interactive \
+              --load ~/quicklisp/setup.lisp \
+              --eval '(push *default-pathname-defaults* asdf:*central-registry*)' \
+              --eval '(ql:quickload :prove)' \
+              --eval '(asdf:test-system :cl-strings)'
+          else
+            ecl --norc \
+              --load ~/quicklisp/setup.lisp \
+              --eval '(handler-case
+                        (progn
+                          (push *default-pathname-defaults* asdf:*central-registry*)
+                          (ql:quickload :prove)
+                          (asdf:test-system :cl-strings)
+                          (ext:quit 0))
+                        (error (c)
+                          (format *error-output* "~&ERROR: ~A~%" c)
+                          (ext:quit 1)))'
+          fi
