@@ -97,12 +97,15 @@ to it.
 (shorten "and then the guy bit the dog!" 8) ;; "and then..."
 ```
 
-#### (replace-all string part replacement &key (ignore-case nil))
+#### (replace-all string part replacement &key (ignore-case nil) (count nil))
 replace-all returns a string with every instance of *part* replaced by
-*replacement* in *string*. *ignore-case* defaults to nil.
+*replacement* in *string*. *ignore-case* defaults to nil. When *count* is
+provided, at most *count* occurrences are replaced.
 ```lisp
 (replace-all "Fo3sale: baby shoes, neve3worn" "3" "r ")
 ;; "For sale: baby shoes, never worn"
+(replace-all "foo bar foo" "foo" "baz" :count 1)
+;; "baz bar foo"
 ```
 
 #### (join lst &key (separator ""))
@@ -162,6 +165,30 @@ clean removes *char* from the left and right sides of *string*, and replaces
 consecutive sequences of *char* by a single one.
 ```lisp
 (clean "  foo   bar ") ;; "foo bar"
+```
+
+#### (trim string &key (char-bag *blank-chars*))
+trim removes characters in *char-bag* from the left and right sides of *string*.
+*char-bag* defaults to whitespace characters and can be a character or a
+sequence of characters.
+```lisp
+(trim (format nil " ~Cfoo bar~%" #\Tab)) ;; "foo bar"
+```
+
+#### (trim-left string &key (char-bag *blank-chars*))
+trim-left removes characters in *char-bag* from the left side of *string*.
+*char-bag* defaults to whitespace characters and can be a character or a
+sequence of characters.
+```lisp
+(trim-left "  foo bar  ") ;; "foo bar  "
+```
+
+#### (trim-right string &key (char-bag *blank-chars*))
+trim-right removes characters in *char-bag* from the right side of *string*.
+*char-bag* defaults to whitespace characters and can be a character or a
+sequence of characters.
+```lisp
+(trim-right "  foo bar  ") ;; "  foo bar"
 ```
 
 #### (camel-case string &key (delimiter #\\space))

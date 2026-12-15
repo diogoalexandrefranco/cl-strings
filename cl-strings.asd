@@ -1,6 +1,6 @@
 (defsystem #:cl-strings
   :name "cl-strings"
-  :version "0.0.1"
+  :version "0.1.0"
   :description "A set of utilities for manipulating strings in CL."
   :author "Diogo Franco"
   :license "MIT"

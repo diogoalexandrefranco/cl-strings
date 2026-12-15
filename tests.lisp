@@ -150,7 +150,23 @@
       (is (replace-all "the man bit the dog" "the " "")
             "man bit dog" "replace for nothing")
       (is (replace-all "the man bit the dog" "" "snake")
-            "the man bit the dog" "no replace"))
+            "the man bit the dog" "no replace")
+      (is (replace-all "the man bit the other man" "man" "snake" :count 1)
+            "the snake bit the other man" "replace first occurrence only")
+      (is (replace-all "the man bit the other man" "MAN" "snake" :ignore-case t :count 1)
+            "the snake bit the other man" "replace first ignoring case")
+      (is (replace-all "a a a" "a" "b" :count 2)
+            "b b a" "replace first two occurrences")
+      (is (replace-all "a a" "a" "b" :count 5)
+            "b b" "count larger than matches")
+      (is (replace-all "a a" "a" "b" :count 0)
+            "a a" "count zero makes no replacements")
+      (is (replace-all "a a" "a" "b" :count -1)
+            "a a" "negative count makes no replacements")
+      (is (replace-all "a a" "a" "b" :count nil)
+            "b b" "nil count replaces all")
+      (is-error (replace-all "a a" "a" "b" :count "1") 'type-error
+            "non-integer count"))
 
     (subtest "chars"
       (is (chars "foo bar") (list #\f #\o #\o #\SPACE #\b #\a #\r) "standard chars")
@@ -340,6 +356,39 @@
         "thezmanzbitzthezdog" "Multiple spaces everywhere")
       (is-error (clean 3) 'type-error "Not a string")
       (is-error (clean nil) 'type-error "Null argument"))
+
+    (subtest "trim"
+      (is (trim "") "" "Empty string")
+      (is (trim "foo bar") "foo bar" "No whitespace")
+      (is (trim "  foo bar  ") "foo bar" "Spaces on both sides")
+      (is (trim (format nil " ~C~%foo bar~C~C " #\Tab #\Return #\Newline))
+        "foo bar" "Mixed blank characters")
+      (is (trim "   ") "" "Only whitespace")
+      (is (trim "xxfoo barxx" :char-bag #\x) "foo bar" "Custom char")
+      (is (trim "xyfoo baryx" :char-bag "xy") "foo bar" "Custom string char-bag")
+      (is (trim "xyfoo baryx" :char-bag '(#\x #\y)) "foo bar" "Custom list char-bag")
+      (is (trim "  foo  " :char-bag nil) "  foo  " "Nil char-bag trims nothing")
+      (is-error (trim 3) 'type-error "Not a string")
+      (is-error (trim nil) 'type-error "Null argument")
+      (is-error (trim "foo" :char-bag 3) 'type-error "Invalid char-bag"))
+
+    (subtest "trim-left"
+      (is (trim-left "") "" "Empty string")
+      (is (trim-left "  foo bar  ") "foo bar  " "Trims left spaces only")
+      (is (trim-left (format nil "~C~%foo bar " #\Tab)) "foo bar " "Trims left blank chars")
+      (is (trim-left "xxfoo barxx" :char-bag #\x) "foo barxx" "Custom char")
+      (is (trim-left "xyfoo baryx" :char-bag "xy") "foo baryx" "Custom string char-bag")
+      (is-error (trim-left 3) 'type-error "Not a string")
+      (is-error (trim-left "foo" :char-bag 3) 'type-error "Invalid char-bag"))
+
+    (subtest "trim-right"
+      (is (trim-right "") "" "Empty string")
+      (is (trim-right "  foo bar  ") "  foo bar" "Trims right spaces only")
+      (is (trim-right (format nil " foo bar~C~%" #\Tab)) " foo bar" "Trims right blank chars")
+      (is (trim-right "xxfoo barxx" :char-bag #\x) "xxfoo bar" "Custom char")
+      (is (trim-right "xyfoo baryx" :char-bag "xy") "xyfoo bar" "Custom string char-bag")
+      (is-error (trim-right 3) 'type-error "Not a string")
+      (is-error (trim-right "foo" :char-bag 3) 'type-error "Invalid char-bag"))
 
     (subtest "insert"
       (is (insert "man " "the bit the dog" :position 4) "the man bit the dog"

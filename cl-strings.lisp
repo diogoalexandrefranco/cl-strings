@@ -64,20 +64,24 @@
         (princ el stream)))
     ""))
 
-(defun replace-all (string part replacement &key (ignore-case nil))
+(defun replace-all (string part replacement &key (ignore-case nil) (count nil))
   "Returns a new string in which all the occurrences of \"part\" in \"string\"
-  are replaced with replacement."
+  are replaced with \"replacement\". When \"count\" is provided, at most
+  \"count\" occurrences are replaced."
   (check-type string string)
   (check-type part string)
   (check-type replacement string)
-  (if (string= part "")
+  (check-type count (or null integer))
+  (if (or (string= part "") (and count (<= count 0)))
       string
       (with-output-to-string (out)
         (loop with part-length = (length part)
+              for replaced = 0 then (1+ replaced)
               for old-pos = 0 then (+ pos part-length)
-              for pos = (search part string
-                                :start2 old-pos
-                                :test (if ignore-case #'char-equal #'char=))
+              for pos = (when (or (null count) (< replaced count))
+                          (search part string
+                                  :start2 old-pos
+                                  :test (if ignore-case #'char-equal #'char=)))
               do (write-string string out
                                :start old-pos
                                :end (or pos (length string)))
@@ -317,6 +321,30 @@
             (progn
               (if char-found (setf char-found nil))
               (write-char c stream)))))))
+
+(defun trim (string &key (char-bag *blank-chars*))
+  "Returns a substring of \"string\" with all characters in \"char-bag\"
+  stripped off the beginning and end. \"char-bag\" defaults to
+  *blank-chars* and can be a character or a sequence of characters."
+  (check-type string string)
+  (check-type char-bag (or character sequence))
+  (string-trim (if (characterp char-bag) (string char-bag) char-bag) string))
+
+(defun trim-left (string &key (char-bag *blank-chars*))
+  "Returns a substring of \"string\" with all characters in \"char-bag\"
+  stripped off the beginning. \"char-bag\" defaults to *blank-chars*
+  and can be a character or a sequence of characters."
+  (check-type string string)
+  (check-type char-bag (or character sequence))
+  (string-left-trim (if (characterp char-bag) (string char-bag) char-bag) string))
+
+(defun trim-right (string &key (char-bag *blank-chars*))
+  "Returns a substring of \"string\" with all characters in \"char-bag\"
+  stripped off the end. \"char-bag\" defaults to *blank-chars*
+  and can be a character or a sequence of characters."
+  (check-type string string)
+  (check-type char-bag (or character sequence))
+  (string-right-trim (if (characterp char-bag) (string char-bag) char-bag) string))
 
 (defun insert (string original &key (position nil))
   "Returns a string consisting of \"original\" with \"string\" inserted

@@ -18,6 +18,9 @@
     #:parse-number
     #:clean-diacritics
     #:clean
+    #:trim
+    #:trim-left
+    #:trim-right
     #:insert
     #:camel-case
     #:snake-case

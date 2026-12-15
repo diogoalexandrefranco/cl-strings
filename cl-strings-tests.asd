@@ -1,6 +1,6 @@
 (defsystem #:cl-strings-tests
   :name "cl-strings-tests"
-  :version "0.0.1"
+  :version "0.1.0"
   :description "The tests for the cl-strings system"
   :author "Diogo Franco"
   :license "MIT"
